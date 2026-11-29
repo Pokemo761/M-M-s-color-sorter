@@ -1,0 +1,40 @@
+/* ============================================================================
+ * Paste these blocks into the CubeMX-generated Core/Src/main.c, inside the
+ * matching USER CODE BEGIN/END markers (CubeMX keeps them on regeneration).
+ * Generated handle names assumed: hi2c1, htim3, huart2.
+ * ==========================================================================*/
+
+/* USER CODE BEGIN Includes */
+#include "sorter.h"
+/* USER CODE END Includes */
+
+/* USER CODE BEGIN PV */
+static uint8_t rx_byte;
+static volatile char rx_cmd = 0;
+/* USER CODE END PV */
+
+/* USER CODE BEGIN 2 */          /* after all MX_xxx_Init() calls */
+sorter_init(&huart2, &hi2c1, &htim3);
+HAL_UART_Receive_IT(&huart2, &rx_byte, 1);
+uint32_t t10 = HAL_GetTick();
+/* USER CODE END 2 */
+
+/* USER CODE BEGIN 3 */          /* inside while (1) */
+if (HAL_GetTick() - t10 >= 10) { t10 += 10; sorter_tick_10ms(); }
+if (rx_cmd) { char c = rx_cmd; rx_cmd = 0; sorter_command(c); }
+if (HAL_GPIO_ReadPin(B1_GPIO_Port, B1_Pin) == GPIO_PIN_RESET) {   /* blue USER button = start */
+    sorter_command('s');
+    HAL_Delay(250);
+}
+sorter_poll();
+/* USER CODE END 3 */
+
+/* USER CODE BEGIN 4 */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    if (huart == &huart2) {
+        rx_cmd = (char)rx_byte;
+        HAL_UART_Receive_IT(&huart2, &rx_byte, 1);
+    }
+}
+/* USER CODE END 4 */
